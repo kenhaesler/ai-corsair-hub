@@ -12,6 +12,7 @@
   import { applyPresetToGroup, getFanPresets } from '../../lib/api';
   import { configStore, mergeGroupsFromBackend, saveGroups } from '../../lib/stores/config.svelte';
   import type { FanGroupConfig } from '../../lib/types';
+  import { display } from '../../lib/stores/scrub.svelte';
   import { toasts } from '../../lib/stores/toasts.svelte';
   import { computePresetState, groupMatchesPreset, type PresetState } from '../../lib/presets';
   import type { FanPresetDef } from '../../lib/types';
@@ -39,18 +40,29 @@
     if (selectedGroup && !groupNames.includes(selectedGroup)) selectedGroup = null;
   });
 
-  // Presets are curves; fixed and PID groups are never touched by "All groups".
   const saved = $derived(configStore.saved);
-  const curveGroups = $derived((saved?.fan_groups ?? []).filter((g) => g.mode.type === 'curve').map((g) => g.name));
+  /** Groups that drive a LINK pump (live readings carry the group name). */
+  const pumpGroups = $derived.by(() => {
+    const links = new Set((display.live?.pumps ?? []).filter((p) => p.source === 'link').map((p) => p.id));
+    return new Set((display.live?.fans ?? []).filter((f) => links.has(`link:${f.hub_serial}:${f.channel}`)).map((f) => f.group_name));
+  });
+  /**
+   * What "All groups" reaches: every group, manual (fixed / PID) ones included;
+   * they switch to the preset's curve. Only a pump on a manual setting is left
+   * alone, since a fan curve would slow it down; pick its group to override it.
+   */
+  const targetGroups = $derived(
+    (saved?.fan_groups ?? []).filter((g) => g.mode.type === 'curve' || !pumpGroups.has(g.name)).map((g) => g.name),
+  );
 
-  /** Tag state against the saved config (what runs), scoped to the selected group or to the curve groups. */
+  /** Tag state against the saved config (what runs), scoped to the selected group or to every targeted group. */
   function stateFor(p: FanPresetDef): PresetState {
     if (selectedGroup) return computePresetState(saved, p, selectedGroup);
-    // All-groups view: "active" only when every curve group runs it; a partial apply is just "On X"
+    // All-groups view: "active" only when every targeted group runs it; a partial apply is just "On X"
     const tagged = (saved?.fan_groups ?? []).filter((g) => g.mode.type === 'curve' && g.preset_applied === p.id);
     if (tagged.length === 0) return 'off';
     if (tagged.some((g) => !groupMatchesPreset(g, p))) return 'modified';
-    return tagged.length === curveGroups.length ? 'active' : 'off';
+    return tagged.length === targetGroups.length ? 'active' : 'off';
   }
   function activeOn(p: FanPresetDef): string[] {
     return (saved?.fan_groups ?? [])
@@ -108,8 +120,8 @@
   }
   function doApply(p: FanPresetDef) {
     if (selectedGroup) return applyTo(p, [selectedGroup], selectedGroup);
-    const skipped = (saved?.fan_groups.length ?? 0) - curveGroups.length;
-    return applyTo(p, curveGroups, `All ${curveGroups.length} curve group${curveGroups.length === 1 ? '' : 's'}${skipped ? ` · ${skipped} fixed/PID left alone` : ''}`);
+    const skipped = (saved?.fan_groups ?? []).filter((g) => !targetGroups.includes(g.name)).map((g) => g.name);
+    return applyTo(p, targetGroups, `${targetGroups.length} group${targetGroups.length === 1 ? '' : 's'}${skipped.length ? ` · pump left alone: ${skipped.join(', ')}` : ''}`);
   }
   function doRevert(p: FanPresetDef) {
     const names = driftedOn(p);
@@ -151,7 +163,7 @@
               class="hit"
               disabled={applying !== null}
               title={p.description}
-              aria-label="Apply {p.name}{selectedGroup ? ` to ${selectedGroup}` : ' to all curve groups'}"
+              aria-label="Apply {p.name}{selectedGroup ? ` to ${selectedGroup}` : ' to all groups'}"
               aria-pressed={st === 'active'}
               onclick={() => doApply(p)}
             ></button>

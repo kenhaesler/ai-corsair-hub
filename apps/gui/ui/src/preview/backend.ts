@@ -313,6 +313,15 @@ function step(dt: number): SystemSnapshot {
         duty_pct: Math.round(60 + 35 * Math.min(1, Math.max(0, (sim.cpuTemp - 45) / 35))),
         source: 'motherboard',
       },
+      ...allDevices
+        .filter((d) => d.kind === 'pump')
+        .map((d) => ({
+          id: `link:${d.hub_serial}:${d.channel}`,
+          name: `${d.device_type} · Ch ${d.channel}`,
+          rpm: Math.round(sim.rpm.get(d.device_id) ?? 0),
+          duty_pct: null,
+          source: 'link' as const,
+        })),
     ],
   };
   sim.last = snap;
