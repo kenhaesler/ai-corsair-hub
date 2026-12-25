@@ -80,19 +80,22 @@ pub fn spawn(
     config: AppConfig,
     app: tauri::AppHandle,
     skip_migration: bool,
-) -> mpsc::Sender<HwCommand> {
+) -> (mpsc::Sender<HwCommand>, mpsc::Receiver<()>) {
     let (tx, rx) = mpsc::channel();
+    // Never sent on: dropping `done_tx` (also on panic) signals the end.
+    let (done_tx, done_rx) = mpsc::channel::<()>();
 
     std::thread::Builder::new()
         .name("hardware-io".into())
         .spawn(move || {
+            let _done = done_tx;
             if let Err(e) = run_loop(config, rx, app, skip_migration) {
                 error!("Hardware thread exited with error: {}", e);
             }
         })
         .expect("failed to spawn hardware-io thread");
 
-    tx
+    (tx, done_rx)
 }
 
 fn run_loop(

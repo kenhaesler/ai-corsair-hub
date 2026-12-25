@@ -1,6 +1,7 @@
 mod commands;
 mod diagnostics;
 mod dto;
+mod hardware_guard;
 mod hardware_thread;
 mod presets;
 mod startup_config;
@@ -55,13 +56,18 @@ pub fn run() {
             let (config, startup_issue) = load_config_or_default();
             // Migration rewrites config.toml in place; never do that to a file
             // that failed to load (it is preserved untouched for the user).
-            let hw_sender = hardware_thread::spawn(
+            let (hw_sender, hw_done) = hardware_thread::spawn(
                 config,
                 app.handle().clone(),
                 startup_issue.is_some(),
             );
+            // Dropped by `cleanup_before_exit` on quit, restart and update.
+            let guard = hardware_guard::HardwareGuard::new(hw_sender.clone(), hw_done);
+            let hardware_released = guard.released_flag();
+            app.resources_table().add(guard);
             app.manage(AppState {
                 hw_sender,
+                hardware_released,
                 startup_issue,
             });
 
@@ -114,9 +120,7 @@ pub fn run() {
                             }
                         }
                         "quit" => {
-                            let state = app.state::<AppState>();
-                            let _ =
-                                state.hw_sender.send(crate::state::HwCommand::Shutdown);
+                            // The hardware guard releases the hubs on the way out.
                             app.exit(0);
                         }
                         _ => {}
@@ -166,6 +170,7 @@ pub fn run() {
             commands::rgb_identify_channels,
             commands::rgb_marker_diagnostic,
             commands::get_startup_config_issue,
+            commands::recover_after_failed_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

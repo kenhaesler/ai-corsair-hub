@@ -14,7 +14,7 @@
   import InsetGroup from '../../components/ui/InsetGroup.svelte';
   import Button from '../../components/ui/Button.svelte';
   import Spinner from '../../components/ui/Spinner.svelte';
-  import { check, type Update } from '../../lib/api';
+  import { check, recoverAfterFailedUpdate, type Update } from '../../lib/api';
   import { fmtBytes } from '../../lib/format';
   import { followSpring, reducedMotion, springs } from '../../lib/motion.svelte';
 
@@ -79,6 +79,8 @@
     } catch (e) {
       updateError = humanErr(e);
       status = 'error';
+      // restarts the app if the updater had already let go of the hubs
+      recoverAfterFailedUpdate().catch(() => {});
     }
   }
 

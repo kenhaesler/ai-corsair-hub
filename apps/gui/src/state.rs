@@ -1,4 +1,5 @@
-use std::sync::mpsc;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, mpsc};
 
 use corsair_common::config::{AppConfig, RgbConfig};
 
@@ -114,6 +115,8 @@ pub struct ChannelIdentity {
 /// Shared state managed by Tauri, accessible from command handlers.
 pub struct AppState {
     pub hw_sender: mpsc::Sender<HwCommand>,
+    /// True once the hubs were handed back for an exit or an update.
+    pub hardware_released: Arc<AtomicBool>,
     /// Set when the on-disk config could not be used at startup.
     pub startup_issue: Option<crate::startup_config::StartupConfigIssue>,
 }

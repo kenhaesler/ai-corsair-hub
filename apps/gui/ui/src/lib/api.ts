@@ -211,3 +211,8 @@ export { getVersion } from '@tauri-apps/api/app';
 
 /** `check()` resolves to an Update, or null when up to date; rejects on error. */
 export { check, type Update, type DownloadEvent } from '@tauri-apps/plugin-updater';
+/**
+ * After a failed install: restarts the app when the updater had already
+ * released the hubs (resolves to true), otherwise does nothing.
+ */
+export const recoverAfterFailedUpdate = () => invoke<boolean>('recover_after_failed_update');

@@ -293,3 +293,20 @@ pub async fn rgb_marker_diagnostic(
     rx.await
         .map_err(|_| "Hardware thread dropped".to_string())?
 }
+
+/// Called when installing an update failed (e.g. the UAC prompt was declined).
+/// By then the updater has hidden the window, removed the tray icon and
+/// released the hubs, so the app must restart to control the fans again.
+/// Returns false, and does nothing, if the hubs were never released.
+#[tauri::command]
+pub async fn recover_after_failed_update(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    if !state.hardware_released.load(std::sync::atomic::Ordering::SeqCst) {
+        return Ok(false);
+    }
+    tracing::warn!("Update was not installed — restarting to take the hubs back");
+    app.request_restart();
+    Ok(true)
+}

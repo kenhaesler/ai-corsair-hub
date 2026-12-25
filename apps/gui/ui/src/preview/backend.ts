@@ -780,6 +780,7 @@ const handlers: Record<string, Handler> = {
   get_devices: () => deviceTree(),
   get_config: () => config,
   get_startup_config_issue: () => null,
+  recover_after_failed_update: () => false,
   list_available_sensors: () => AVAILABLE_SENSORS,
   save_config: (a) => {
     const next = clone(a.config as AppConfig);
