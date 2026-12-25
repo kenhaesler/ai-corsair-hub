@@ -198,6 +198,9 @@ warms.
 - Panels 16px, sheets 20px, rows 14px, controls 10px, chips and tags 6px (tags) or pill.
 - Ports on the schematic are 7px squares; bars are 2–3px rectangles, never pills. Envelope boxes are
   1px hairline rectangles with 2px corners.
+- **App icon:** a white tile (the control-loop node) carrying a graphite fan rotor with one blade lit in
+  violet. Masters are `apps/gui/icons/source/app-icon.svg` (40px and up, seven blades) and
+  `app-icon-small.svg` (32px and below and the titlebar, five blades). Never recolour or animate it.
 - Icons are Lucide at 14–16px, stroke 1.75–2.25, drawn in text colour inside 26px graphite tiles
   (`rgba(255,255,255,.05)` with a strong hairline) when they lead a row.
 

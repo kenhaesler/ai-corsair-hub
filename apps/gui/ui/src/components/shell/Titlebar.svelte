@@ -22,15 +22,31 @@
 
 <header class="titlebar" data-tauri-drag-region>
   <div class="left" data-tauri-drag-region>
-    <svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
+    <!-- small-size app icon (apps/gui/icons/source/app-icon-small.svg) -->
+    <svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
       <defs>
-        <linearGradient id="tb-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#9DB4FF" />
-          <stop offset="1" stop-color="#6F7DF2" />
-        </linearGradient>
+      <linearGradient id="tb-mark-tile" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#d3d9e6"/>
+      </linearGradient>
+      <linearGradient id="tb-mark-edge" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#d5dae5"/>
+      <stop offset="1" stop-color="#8e97ab"/>
+      </linearGradient>
+      <linearGradient id="tb-mark-ink" gradientUnits="userSpaceOnUse" x1="0" y1="64" x2="0" y2="448">
+      <stop stop-color="#232733"/>
+      <stop offset="1" stop-color="#0b0c0f"/>
+      </linearGradient>
+      <linearGradient id="tb-mark-lit" gradientUnits="userSpaceOnUse" x1="250" y1="70" x2="410" y2="240">
+      <stop stop-color="#5f6eff"/>
+      <stop offset="1" stop-color="#9a7bff"/>
+      </linearGradient>
       </defs>
-      <rect x="0.5" y="0.5" width="15" height="15" rx="4.5" fill="url(#tb-mark)" />
-      <path d="M3.5 9.2h2.1l1.3-3.4 2.1 5.4 1.3-2h2.2" fill="none" stroke="#0B1230" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#tb-mark-edge)"/>
+      <rect x="16" y="14" width="480" height="478" rx="108" fill="url(#tb-mark-tile)"/>
+      <path d="M322.1 214.7Q378.5 196.9 438.5 321.8A194 194 0 0 1 337.4 432.1Q366.8 360.5 332.5 271.2ZM315.8 306.1Q350.1 354.2 249.8 449.9A194 194 0 0 1 113.7 387.8Q190.8 393.7 265.2 333.5ZM226.8 328.3Q191.7 375.8 69.7 310A194 194 0 0 1 86.7 161.4Q104.9 236.5 185.2 288.7ZM178.2 250.6Q122.2 231.9 147.1 95.5A194 194 0 0 1 293.7 65.7Q227.8 106.3 203 198.8Z" fill="url(#tb-mark-ink)" stroke="url(#tb-mark-ink)" stroke-width="12" stroke-linejoin="round"/>
+      <path d="M237.1 180.3Q237.6 121.3 375 102.8A194 194 0 0 1 448.6 233Q389.7 182.9 294.1 187.9Z" fill="url(#tb-mark-lit)" stroke="url(#tb-mark-lit)" stroke-width="12" stroke-linejoin="round"/>
+      <circle cx="256" cy="256" r="44" fill="#14171e"/>
     </svg>
     <span class="title" data-tauri-drag-region>Corsair Hub</span>
   </div>
@@ -88,8 +104,8 @@
     padding-left: 14px;
   }
   .mark {
-    width: 15px;
-    height: 15px;
+    width: 18px;
+    height: 18px;
   }
   .title {
     font-size: 12px;

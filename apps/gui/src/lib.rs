@@ -81,7 +81,12 @@ pub fn run() {
                 &[&silent, &balanced, &performance, &sep, &open, &quit],
             )?;
 
-            TrayIconBuilder::new()
+            // Without an explicit icon the tray entry is blank.
+            let mut tray = TrayIconBuilder::new();
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            tray
                 .tooltip("Corsair Hub")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
