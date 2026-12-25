@@ -186,9 +186,11 @@
     onchange({ ...group, mode: { ...group.mode, temp_source: src } });
   }
   /**
-   * The preset's sensor weights (cpu / gpu / water). Unavailable sensors are
+   * The preset's sensor weights (cpu / gpu / water / board). Unavailable sensors are
    * kept so the Sensor Mix shows them as "referenced but not available"
    * (e.g. Water Priority without an inline water sensor falls back to CPU/GPU).
+   * When none of them is available (Case airflow without a board sensor) the
+   * group follows CPU/GPU, like the backend's apply_preset.
    */
   function presetSource(p: FanPresetDef): TempSourceConfig | null {
     const pairs = (
@@ -196,8 +198,18 @@
         ['cpu', p.cpu_weight],
         ['gpu', p.gpu_weight],
         ['water_inline', p.water_weight],
+        ['board_system', p.board_weight ?? 0],
       ] as [string, number][]
     ).filter(([, w]) => w > 0);
+    if (!pairs.some(([id]) => availableSensors.includes(id))) {
+      const fallback = (
+        [
+          ['cpu', 0.6],
+          ['gpu', 0.4],
+        ] as [string, number][]
+      ).filter(([id]) => availableSensors.includes(id));
+      if (fallback.length) return { sensors: fallback.map((x) => x[0]), weights: fallback.map((x) => x[1]) };
+    }
     return pairs.length ? { sensors: pairs.map((x) => x[0]), weights: pairs.map((x) => x[1]) } : null;
   }
   function applyPreset(p: FanPresetDef) {
@@ -211,6 +223,7 @@
           hysteresis: p.hysteresis,
           ramp_rate: p.ramp_up,
           ramp_down_rate: p.ramp_down,
+          power_feed_forward: (p.power_feed_forward ?? 0) > 0 ? p.power_feed_forward : null,
           temp_source: presetSource(p) ?? group.mode.temp_source,
         },
         preset_applied: p.id,

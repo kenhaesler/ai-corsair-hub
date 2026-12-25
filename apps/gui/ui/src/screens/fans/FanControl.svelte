@@ -114,7 +114,7 @@
    * to the groups in `names`, so groups with their own curve keep what the
    * user did not touch. A points change carries the preset tag with it.
    */
-  const PRESET_FIELDS = ['points', 'hysteresis', 'ramp_rate', 'ramp_down_rate', 'temp_source'];
+  const PRESET_FIELDS = ['points', 'hysteresis', 'ramp_rate', 'ramp_down_rate', 'power_feed_forward', 'temp_source'];
   function writeChanged(g: FanGroupConfig, names: string[], force: string[] = []) {
     if (!configStore.config || !allGroup) return;
     const before = allGroup.mode as unknown as Record<string, unknown>;

@@ -455,6 +455,7 @@ export function buildConfig(hubs: MockHub[]): AppConfig {
           hysteresis: balanced.hysteresis,
           ramp_rate: balanced.ramp_up,
           ramp_down_rate: balanced.ramp_down,
+          power_feed_forward: balanced.power_feed_forward,
           temp_source: { sensors: ['cpu', 'gpu'], weights: [0.6, 0.4] },
         },
         preset_applied: 'balanced',

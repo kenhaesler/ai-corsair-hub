@@ -2137,7 +2137,8 @@ fn run_config_migration(
 /// drifted. `apply_preset` then re-sets the tag on the next apply.
 ///
 /// Comparison is structural on the mode variant: for Curve mode we
-/// compare points / hysteresis / ramp_up / ramp_down. Temp-source
+/// compare points / hysteresis / ramp_up / ramp_down / power
+/// anticipation. Temp-source
 /// differences alone do NOT drift the preset (the preset's sensor
 /// weights get re-resolved at apply-time against the currently-
 /// available sensors, so a machine with no GPU resolves a preset's
@@ -2163,6 +2164,7 @@ pub(crate) fn reconcile_preset_applied(config: &mut AppConfig) {
                 hysteresis,
                 ramp_rate,
                 ramp_down_rate,
+                power_feed_forward,
                 ..
             } => {
                 let same_points = points.len() == def.points.len()
@@ -2175,7 +2177,12 @@ pub(crate) fn reconcile_preset_applied(config: &mut AppConfig) {
                 let same_down = ramp_down_rate
                     .map(|d| (d - def.ramp_down).abs() < 0.001)
                     .unwrap_or(false);
-                same_points && same_hyst && same_up && same_down
+                // Absent and 0.0 both mean "off".
+                let same_ff = (power_feed_forward.unwrap_or(0.0)
+                    - def.power_feed_forward.unwrap_or(0.0))
+                .abs()
+                    < 0.001;
+                same_points && same_hyst && same_up && same_down && same_ff
             }
             // Fixed / Pid modes never match a curve-valued preset.
             _ => false,
@@ -2322,7 +2329,7 @@ mod tests {
             hysteresis: 5.0,
             ramp_rate: 3.0,
             ramp_down_rate: Some(1.5),
-            power_feed_forward: None,
+            power_feed_forward: Some(2.0),
             temp_source: TempSourceConfig {
                 sensors: vec!["cpu".into()],
                 weights: vec![1.0],
@@ -2380,6 +2387,60 @@ mod tests {
             cfg.fan_groups[0].preset_applied.is_none(),
             "drifted curve must clear the preset tag"
         );
+    }
+
+    /// Losing the preset's power anticipation is drift like any other
+    /// field: the group no longer runs the recipe its tag names.
+    #[test]
+    fn reconcile_clears_tag_when_power_anticipation_is_missing() {
+        let mut cfg = empty_v1_config();
+        let mut drifted = silent_canonical_curve();
+        if let FanMode::Curve { ref mut power_feed_forward, .. } = drifted {
+            *power_feed_forward = None;
+        }
+        cfg.fan_groups.push(corsair_common::config::FanGroupConfig {
+            name: "g".into(),
+            channels: vec![1],
+            hub_serial: Some("H".into()),
+            device_ids: Vec::new(),
+            mode: drifted,
+            preset_applied: Some("silent".into()),
+        });
+
+        super::reconcile_preset_applied(&mut cfg);
+
+        assert!(cfg.fan_groups[0].preset_applied.is_none());
+    }
+
+    /// A preset with anticipation 0.0 (off) is stored as None by
+    /// `apply_preset`; that must not read as drift.
+    #[test]
+    fn reconcile_treats_absent_and_zero_power_anticipation_as_equal() {
+        let def = crate::presets::lookup("case_airflow").expect("shipped preset");
+        assert_eq!(def.power_feed_forward, Some(0.0));
+        let mut cfg = empty_v1_config();
+        cfg.fan_groups.push(corsair_common::config::FanGroupConfig {
+            name: "g".into(),
+            channels: vec![1],
+            hub_serial: Some("H".into()),
+            device_ids: Vec::new(),
+            mode: FanMode::Curve {
+                points: def.points.clone(),
+                hysteresis: def.hysteresis,
+                ramp_rate: def.ramp_up,
+                ramp_down_rate: Some(def.ramp_down),
+                power_feed_forward: None,
+                temp_source: TempSourceConfig {
+                    sensors: vec!["board_system".into()],
+                    weights: vec![1.0],
+                },
+            },
+            preset_applied: Some("case_airflow".into()),
+        });
+
+        super::reconcile_preset_applied(&mut cfg);
+
+        assert_eq!(cfg.fan_groups[0].preset_applied.as_deref(), Some("case_airflow"));
     }
 
     /// An unknown preset id gets cleared — a config from a newer app

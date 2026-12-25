@@ -77,7 +77,7 @@ export function groupMatchesPreset(
   preset: FanPresetDef,
 ): boolean {
   if (group.mode.type !== 'curve') return false;
-  const { points, hysteresis, ramp_rate, ramp_down_rate } = group.mode;
+  const { points, hysteresis, ramp_rate, ramp_down_rate, power_feed_forward } = group.mode;
   if (points.length !== preset.points.length) return false;
   for (let i = 0; i < points.length; i++) {
     if (!almostEqual(points[i].temp, preset.points[i].temp)) return false;
@@ -88,5 +88,7 @@ export function groupMatchesPreset(
   // ramp_down_rate is a v0.3 addition; only match if explicitly set.
   if (ramp_down_rate == null) return false;
   if (!almostEqual(ramp_down_rate, preset.ramp_down)) return false;
+  // absent and 0 both mean "off"
+  if (!almostEqual(power_feed_forward ?? 0, preset.power_feed_forward ?? 0)) return false;
   return true;
 }

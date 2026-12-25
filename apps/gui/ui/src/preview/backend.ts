@@ -468,7 +468,8 @@ function reconcilePresetApplied(cfg: AppConfig) {
       eq(m.hysteresis, def.hysteresis) &&
       eq(m.ramp_rate, def.ramp_up) &&
       m.ramp_down_rate != null &&
-      eq(m.ramp_down_rate, def.ramp_down);
+      eq(m.ramp_down_rate, def.ramp_down) &&
+      eq(m.power_feed_forward ?? 0, def.power_feed_forward ?? 0);
     if (!matches) g.preset_applied = null;
   }
 }
@@ -518,6 +519,7 @@ function applyPreset(presetId: string, groupName: string | null): void {
     ['cpu', def.cpu_weight],
     ['gpu', def.gpu_weight],
     ['water_inline', def.water_weight],
+    ['board_system', def.board_weight ?? 0],
   ] as const) {
     if (w > 0 && AVAILABLE_SENSORS.includes(name)) {
       sensors.push(name);
@@ -538,6 +540,7 @@ function applyPreset(presetId: string, groupName: string | null): void {
         hysteresis: def.hysteresis,
         ramp_rate: def.ramp_up,
         ramp_down_rate: def.ramp_down,
+        power_feed_forward: (def.power_feed_forward ?? 0) > 0 ? def.power_feed_forward : null,
         temp_source: { sensors, weights },
       };
       g.preset_applied = def.id;
